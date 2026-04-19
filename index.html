@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Weather Vibes">
+    <meta name="theme-color" content="#667eea">
+    <meta name="description" content="Beautiful real-time weather app with 5-day forecast, auto-location detection, and dark mode">
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'><defs><linearGradient id='grad' x1='0%' y1='0%' x2='100%' y2='100%'><stop offset='0%' style='stop-color:%23667eea;stop-opacity:1' /><stop offset='100%' style='stop-color:%23f093fb;stop-opacity:1' /></linearGradient></defs><rect width='180' height='180' fill='url(%23grad)'/><circle cx='90' cy='90' r='60' fill='white' opacity='0.2'/><path d='M90 40 Q100 40 100 55 L100 80 Q100 95 90 95 Q80 95 80 80 L80 55 Q80 40 90 40' fill='white'/><circle cx='90' cy='120' r='20' fill='white'/></svg>">
+    <title>Weather Vibes</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- 3D Background -->
+    <div class="background">
+        <div class="blob blob1"></div>
+        <div class="blob blob2"></div>
+        <div class="blob blob3"></div>
+        <canvas id="canvas"></canvas>
+    </div>
+
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1 class="title">
+                <i class="fas fa-cloud-sun"></i> Weather Vibes
+            </h1>
+            <div class="header-buttons">
+                <button id="install-btn" class="install-btn hidden" onclick="installApp()" title="Install app">
+                    <i class="fas fa-download"></i>
+                </button>
+                <button class="theme-toggle" onclick="toggleDarkMode()">
+                    <i class="fas fa-moon"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Search Section -->
+        <div class="search-section">
+            <div class="search-box">
+                <input type="text" id="city" placeholder="Search any city..." class="search-input">
+                <button onclick="getWeather()" class="search-btn">
+                    <i class="fas fa-search"></i>
+                </button>
+            </div>
+            <button onclick="getLocationWeather()" class="location-btn" title="Use current location">
+                <i class="fas fa-location-dot"></i> Current Location
+            </button>
+        </div>
+
+        <!-- Loading Spinner -->
+        <div id="loading" class="loading hidden">
+            <div class="spinner"></div>
+            <p>Fetching weather...</p>
+        </div>
+
+        <!-- Weather Display -->
+        <div id="result" class="result-container hidden">
+            <div class="weather-card">
+                <!-- Current Weather -->
+                <div class="current-weather">
+                    <div class="location-info">
+                        <h2 id="city-name"></h2>
+                        <p id="date-time"></p>
+                    </div>
+                    <div class="weather-main">
+                        <div class="icon-container">
+                            <i id="weather-icon" class="fas fa-cloud"></i>
+                        </div>
+                        <div class="temp-info">
+                            <span id="temperature" class="temperature"></span>
+                            <span id="condition" class="condition"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Weather Details Grid -->
+                <div class="details-grid">
+                    <div class="detail-item">
+                        <i class="fas fa-droplet"></i>
+                        <div>
+                            <p class="label">Humidity</p>
+                            <p id="humidity" class="value">--</p>
+                        </div>
+                    </div>
+                    <div class="detail-item">
+                        <i class="fas fa-wind"></i>
+                        <div>
+                            <p class="label">Wind Speed</p>
+                            <p id="wind-speed" class="value">--</p>
+                        </div>
+                    </div>
+                    <div class="detail-item">
+                        <i class="fas fa-gauge"></i>
+                        <div>
+                            <p class="label">Pressure</p>
+                            <p id="pressure" class="value">--</p>
+                        </div>
+                    </div>
+                    <div class="detail-item">
+                        <i class="fas fa-eye"></i>
+                        <div>
+                            <p class="label">Visibility</p>
+                            <p id="visibility" class="value">--</p>
+                        </div>
+                    </div>
+                    <div class="detail-item">
+                        <i class="fas fa-temperature-high"></i>
+                        <div>
+                            <p class="label">Feels Like</p>
+                            <p id="feels-like" class="value">--</p>
+                        </div>
+                    </div>
+                    <div class="detail-item">
+                        <i class="fas fa-sun"></i>
+                        <div>
+                            <p class="label">UV Index</p>
+                            <p id="uv-index" class="value">--</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Forecast Section -->
+                <div class="forecast-section">
+                    <h3>5-Day Forecast</h3>
+                    <div id="forecast" class="forecast-grid"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Error Message -->
+        <div id="error" class="error-message hidden"></div>
+    </div>
+
+    <script src="script.js"></script>
+    
+    <!-- Service Worker Registration -->
+    <script>
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('sw.js').catch(err => console.log('SW registration failed:', err));
+        }
+        
+        // Install Prompt
+        let deferredPrompt;
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            const installPrompt = document.getElementById('install-prompt');
+            if (installPrompt) {
+                installPrompt.style.display = 'flex';
+            }
+        });
+        
+        function installApp() {
+            if (deferredPrompt) {
+                deferredPrompt.prompt();
+                deferredPrompt.userChoice.then(() => {
+                    deferredPrompt = null;
+                    const installPrompt = document.getElementById('install-prompt');
+                    if (installPrompt) {
+                        installPrompt.style.display = 'none';
+                    }
+                });
+            }
+        }
+    </script>
+</body>
+</html>
